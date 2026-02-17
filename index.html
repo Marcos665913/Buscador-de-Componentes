@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <meta charset="UTF-8">
+    <title>Buscador de Componentes Pro</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --border: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            padding: 40px 20px;
+            margin: 0;
+        }
+
+        .container { max-width: 1100px; margin: 0 auto; }
+        
+        h2 { text-align: center; color: var(--primary); font-size: 2.2rem; }
+
+        /* Controles de Búsqueda */
+        .search-container {
+            background: white; padding: 25px; border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); margin-bottom: 30px;
+        }
+
+        .search-main { display: flex; gap: 10px; margin-bottom: 15px; }
+        
+        input, select {
+            padding: 12px; border: 1px solid var(--border);
+            border-radius: 8px; font-size: 1rem; outline: none;
+        }
+
+        input[type="text"] { flex: 1; }
+
+        button {
+            background: var(--primary); color: white; border: none;
+            padding: 12px 25px; border-radius: 8px; cursor: pointer;
+            font-weight: 600; transition: 0.2s;
+        }
+
+        button:hover { opacity: 0.9; transform: translateY(-1px); }
+
+        .filters-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px; padding-top: 15px; border-top: 1px solid var(--border);
+        }
+
+        /* Grid de Resultados */
+        #results {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: white; padding: 20px; border-radius: 12px;
+            border: 1px solid var(--border); transition: 0.3s;
+        }
+
+        .card:hover { box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); }
+        
+        .card h3 { margin: 0 0 10px 0; font-size: 1.1rem; color: var(--primary); }
+        
+        .price { font-size: 1.4rem; font-weight: 800; margin: 10px 0; }
+        
+        .tag {
+            background: #eef2ff; color: var(--primary); padding: 3px 8px;
+            border-radius: 12px; font-size: 0.75rem; margin-right: 5px;
+            font-weight: 600;
+        }
+
+        .status-msg { margin-bottom: 20px; font-weight: 600; color: #64748b; }
+        .error { color: #ef4444; background: #fee2e2; padding: 15px; border-radius: 8px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Buscador de Componentes</h2>
+
+    <div class="search-container">
+        <div class="search-main">
+            <input type="text" id="q" placeholder="Buscar por nombre o etiqueta (ej. wifi, sensor...)">
+            <button onclick="buscar()">Buscar Ahora</button>
+        </div>
+
+        <div class="filters-grid">
+            <select id="category">
+                <option value="">Categorías</option>
+                <option value="Microcontroladores">Microcontroladores</option>
+                <option value="Sensores">Sensores</option>
+                <option value="SBC">SBC</option>
+                <option value="Motores">Motores</option>
+                <option value="Pantallas">Pantallas</option>
+                <option value="Herramientas">Herramientas</option>
+                <option value="Comunicacion">Comunicación</option>
+                <option value="Accesorios">Accesorios</option>
+            </select>
+            <input type="number" id="min" placeholder="Precio Min">
+            <input type="number" id="max" placeholder="Precio Max">
+            <select id="sort">
+                <option value="">Ordenar por</option>
+                <option value="price_asc">Menor precio</option>
+                <option value="price_desc">Mayor precio</option>
+                <option value="newest">Más recientes</option>
+            </select>
+        </div>
+    </div>
+
+    <div id="status" class="status-msg"></div>
+    <div id="results"></div>
+</div>
+
+<script>
+    async function buscar() {
+        const resultsDiv = document.getElementById('results');
+        const statusDiv = document.getElementById('status');
+        
+        statusDiv.innerHTML = "Buscando en el catálogo...";
+
+        const params = new URLSearchParams({
+            q: document.getElementById('q').value,
+            category: document.getElementById('category').value,
+            min: document.getElementById('min').value,
+            max: document.getElementById('max').value,
+            sort: document.getElementById('sort').value
+        });
+
+        try {
+            const response = await fetch(`http://localhost:3000/api/search?${params}`);
+            if (!response.ok) throw new Error();
+            const data = await response.json();
+
+            statusDiv.innerHTML = `Se encontraron ${data.total} productos.`;
+            
+            resultsDiv.innerHTML = data.items.map(item => `
+                <div class="card">
+                    <h3>${item.title}</h3>
+                    <p style="color: #64748b; font-size: 0.85rem;">${item.category}</p>
+                    <div class="price">$${item.price.toFixed(2)}</div>
+                    <div>
+                        ${item.tags.map(t => `<span class="tag">${t}</span>`).join('')}
+                    </div>
+                </div>
+            `).join('') || '<p>No hay coincidencias para tu búsqueda.</p>';
+
+        } catch (err) {
+            statusDiv.innerHTML = '<div class="error">⚠️ Error: No se pudo conectar con la API. Inicia el servidor con "node server.js".</div>';
+            resultsDiv.innerHTML = '';
+        }
+    }
+
+    // Carga inicial
+    buscar();
+</script>
+
+</body>
+</html>
